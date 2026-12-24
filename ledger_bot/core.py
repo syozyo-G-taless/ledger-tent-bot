@@ -16,8 +16,8 @@ from pathlib import Path
 import re
 from typing import Any, Iterable
 
-PRIMARY_LABELS = ("報告", "確認済み", "推論", "公理")
-ALL_LABELS = PRIMARY_LABELS + ("疑義",)
+PRIMARY_LABELS = ("reported", "checked", "inference", "axiom")
+ALL_LABELS = PRIMARY_LABELS + ("doubt",)
 ENTRY_FIELDS = ("主張", "根拠", "考えを変える条件", "次の確認", "失敗／失効条件")
 APPLICATION_META_FIELDS = ("題名", "著者席", "家")
 CARD_FIELDS = (
@@ -30,7 +30,7 @@ CARD_FIELDS = (
 )
 
 _ENTRY_NO_RE = re.compile(r"^\s*(?:件|Entry)\s*(\d+)\b", re.IGNORECASE)
-_LABEL_RE = re.compile(r"[［\[]\s*(報告|確認済み|推論|公理|疑義)\s*[］\]]")
+_LABEL_RE = re.compile(r"[［\[]\s*(reported|checked|inference|axiom|doubt)\s*[］\]]")
 _ISO_DATE_RE = re.compile(r"\b(20\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?\b")
 _BLANK_DATE_RE = re.compile(r"_{2,}\s*年|____|未記入|TBD", re.IGNORECASE)
 _SUMMARY_RE = re.compile(r"(?im)^\s*(English summary|EN summary|日本語要約)\s*[:：]\s*(.*)$")
@@ -128,7 +128,7 @@ def _parse_fields(text: str, names: Iterable[str]) -> dict[str, str]:
     pattern = re.compile(
         r"(?m)^\s*(?:[-*]\s*)?("
         + "|".join(map(re.escape, names))
-        + r")\s*([［\[]\s*(?:報告|確認済み|推論|公理|疑義)\s*[］\]])?\s*[:：]\s*"
+        + r")\s*([［\[]\s*(?:reported|checked|inference|axiom|doubt)\s*[］\]])?\s*[:：]\s*"
     )
     matches = list(pattern.finditer(text))
     fields: dict[str, str] = {}
@@ -136,7 +136,7 @@ def _parse_fields(text: str, names: Iterable[str]) -> dict[str, str]:
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         value = text[match.end() : end].strip()
         if match.group(2):
-            # Keep 主張［報告］：… as a labelled claim, not a bare field name.
+            # Keep 主張［reported］：… as a labelled claim, not a bare field name.
             value = f"{match.group(2)}{value}"
         # A bilingual summary belongs to the entry, not to the last field.
         value = re.split(r"(?im)^\s*(?:English summary|EN summary|日本語要約)\s*[:：]", value)[0].strip()
@@ -199,7 +199,7 @@ def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
     Required shape (Japanese labels are the current tent convention)::
 
         件1 題名
-        主張［報告］：…
+        主張［reported］：…
         根拠：…
         考えを変える条件：…
         次の確認：2026-12-31、確認する人
@@ -241,7 +241,7 @@ def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
 
     claim = result.fields.get("主張", "")
     result.labels = _LABEL_RE.findall(claim)
-    if re.search(r"\[\s*(?:報告|確認済み|推論|公理|疑義)\s*\]", claim):
+    if re.search(r"\[\s*(?:reported|checked|inference|axiom|doubt)\s*\]", claim):
         _issue(
             result,
             "error" if application else "warning",
@@ -254,12 +254,12 @@ def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
             result,
             "error",
             "missing_primary_label",
-            "主張の中に［報告］［確認済み］［推論］［公理］のどれか1つが必要です。",
+            "主張の中に［reported］［checked］［inference］［axiom］のどれか1つが必要です。",
         )
     elif len(primary) > 1:
         _issue(result, "warning", "multiple_primary_labels", "主張の主札が複数あります。1件1主張に分けるか確認してください。")
-    if "疑義" in result.labels and "再確認" not in text:
-        _issue(result, "warning", "doubt_without_recheck", "［疑義］には再確認する人と時点を添えてください。")
+    if "doubt" in result.labels and "再確認" not in text:
+        _issue(result, "warning", "doubt_without_recheck", "［doubt］には再確認する人と時点を添えてください。")
 
     result.dates = extract_dates(text)
     next_check = result.fields.get("次の確認", "")
@@ -306,7 +306,7 @@ def validate_correction_card(text: str, *, application: bool = False) -> Validat
 
     corrected = result.fields.get("訂正後の主張", "")
     result.labels = _LABEL_RE.findall(corrected)
-    if re.search(r"\[\s*(?:報告|確認済み|推論|公理|疑義)\s*\]", corrected):
+    if re.search(r"\[\s*(?:reported|checked|inference|axiom|doubt)\s*\]", corrected):
         _issue(
             result,
             "error" if application else "warning",
@@ -315,8 +315,8 @@ def validate_correction_card(text: str, *, application: bool = False) -> Validat
         )
     if not any(label in PRIMARY_LABELS for label in result.labels):
         _issue(result, "error", "missing_primary_label", "訂正後の主張に主札が必要です。")
-    if "疑義" in result.labels and "再確認" not in text:
-        _issue(result, "warning", "doubt_without_recheck", "［疑義］には再確認する人と時点を添えてください。")
+    if "doubt" in result.labels and "再確認" not in text:
+        _issue(result, "warning", "doubt_without_recheck", "［doubt］には再確認する人と時点を添えてください。")
 
     result.dates = extract_dates(text)
     next_check = result.fields.get("次の確認", "")

@@ -73,11 +73,11 @@ class ValidationTests(unittest.TestCase):
         result = validate_entry(example("entry.txt"))
         self.assertTrue(result.ok, result.to_dict())
         self.assertEqual(result.entry_no, 1)
-        self.assertEqual(result.labels, ["報告"])
+        self.assertEqual(result.labels, ["reported"])
         self.assertIn("2026-12-31", result.dates)
 
     def test_entry_missing_label_and_blank_date_are_errors(self) -> None:
-        text = example("entry.txt").replace("主張［報告］", "主張").replace(
+        text = example("entry.txt").replace("主張［reported］", "主張").replace(
             "2026-12-31", "____年__月__日"
         )
         result = validate_entry(text)
@@ -230,7 +230,7 @@ class RegistrationTests(unittest.TestCase):
             client = FakeRegistrationClient()
             bad = application(
                 "1585349963108454482",
-                example("application-entry.txt").replace("主張［報告］", "主張"),
+                example("application-entry.txt").replace("主張［reported］", "主張"),
             )
             result = process_applications(archive, client, [bad], [])
             self.assertEqual(result["results"][0]["state"], "rejected")
