@@ -80,7 +80,7 @@ def _receipt_text(event: dict[str, Any], *, key: str | None = None) -> str:
             lines.append(f"- [{issue.get('level')}] {issue.get('message')}")
     else:
         lines.append("形式の注記：なし")
-    lines.append("これは受領と形式確認であり、主張が正しいという判定ではありません。")
+    lines.append("これは受領と形式確認であり、claimが正しいという判定ではありません。")
     lines.append("EN: Receipt and format check only; this is not a judgment that the claim is true.")
     if key:
         lines.append(f"receipt_key：{key}")
@@ -300,8 +300,8 @@ def _due_items(archive: AppendOnlyArchive, *, today: date, within_days: int) -> 
         candidates: list[str] = []
         if validation.get("kind") == "declaration":
             candidates = list(validation.get("dates") or [])
-        elif fields.get("次の確認"):
-            candidates = extract_dates(str(fields["次の確認"]))
+        elif fields.get("next-check"):
+            candidates = extract_dates(str(fields["next-check"]))
         for raw in candidates:
             try:
                 due = date.fromisoformat(raw)
@@ -399,7 +399,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--backfill-first", action="store_true")
     p.add_argument("--audit-every-cycles", type=int, default=40, help="全件auditの周期。0で無効")
 
-    p = sub.add_parser("due", help="次の確認・参加期限が近い記録を出す")
+    p = sub.add_parser("due", help="next-check・expiryが近い記録を出す")
     p.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE)
     p.add_argument("--within-days", type=int, default=2)
     p.add_argument("--today", help="YYYY-MM-DD（省略時は今日）")

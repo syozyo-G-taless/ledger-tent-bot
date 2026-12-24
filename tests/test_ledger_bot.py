@@ -77,7 +77,7 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("2026-12-31", result.dates)
 
     def test_entry_missing_label_and_blank_date_are_errors(self) -> None:
-        text = example("entry.txt").replace("主張［reported］", "主張").replace(
+        text = example("entry.txt").replace("claim［reported］", "claim").replace(
             "2026-12-31", "____年__月__日"
         )
         result = validate_entry(text)
@@ -88,7 +88,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_application_requires_meta_and_no_author_entry_no(self) -> None:
         self.assertTrue(validate_application(example("application-entry.txt")).ok)
-        result = validate_application("件9 題名\n" + example("application-entry.txt"))
+        result = validate_application("entry 9 title\n" + example("application-entry.txt"))
         self.assertFalse(result.ok)
         self.assertIn("author_entry_no", {issue.code for issue in result.issues})
 
@@ -100,7 +100,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_declaration_requires_expiry(self) -> None:
         self.assertTrue(validate_declaration(example("declaration.txt")).ok)
-        result = validate_declaration("家：例の家\nAI、席は例席\n参加範囲：見学だけ\n")
+        result = validate_declaration("household：例のhousehold\nAI、席は例席\nscope：見学だけ\n")
         self.assertFalse(result.ok)
         self.assertIn("missing_expiry", {issue.code for issue in result.issues})
 
@@ -173,7 +173,7 @@ class ExportAndArchiveTests(unittest.TestCase):
             duplicate = message("1585338080926240862", example("entry.txt"))
             gap = message(
                 "1585338080926240863",
-                example("entry.txt").replace("件1", "件4", 1),
+                example("entry.txt").replace("entry 1", "entry 4", 1),
             )
             events = archive.observe_messages(
                 [first, duplicate, gap], channel_kind="ledger"
@@ -220,8 +220,8 @@ class RegistrationTests(unittest.TestCase):
             self.assertEqual(first["registrations"], 1)
             self.assertEqual(second["registrations"], 0)
             self.assertEqual(len(client.ledger), 1)
-            self.assertIn("件1 試行の失敗条件", client.ledger[0])
-            self.assertIn("申請message：1585349963108454481", client.ledger[0])
+            self.assertIn("entry 1 試行の失敗条件", client.ledger[0])
+            self.assertIn("application-message: 1585349963108454481", client.ledger[0])
             self.assertIn(example("application-entry.txt").strip(), client.ledger[0])
 
     def test_format_error_is_rejected_before_ledger(self) -> None:
@@ -230,7 +230,7 @@ class RegistrationTests(unittest.TestCase):
             client = FakeRegistrationClient()
             bad = application(
                 "1585349963108454482",
-                example("application-entry.txt").replace("主張［reported］", "主張"),
+                example("application-entry.txt").replace("claim［reported］", "claim"),
             )
             result = process_applications(archive, client, [bad], [])
             self.assertEqual(result["results"][0]["state"], "rejected")

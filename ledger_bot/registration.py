@@ -24,7 +24,7 @@ from .version import BOT_VERSION, RULES_VERSION
 
 HOLD_CODES = {"possible_email", "possible_phone"}
 _ENTRY_HEADER_RE = re.compile(r"(?m)^件\s*(\d+)\b")
-_APPLICATION_ID_RE = re.compile(r"(?m)^申請message：(\d{17,20})\s*$")
+_APPLICATION_ID_RE = re.compile(r"(?m)^application-message: (\d{17,20})\s*$")
 
 
 class RegistrationClient(Protocol):
@@ -88,17 +88,17 @@ def build_registration_text(
         issue.code for issue in validation.issues if issue.level == "warning"
     ]
     lines = [
-        f"件{entry_no} {validation.fields.get('題名', '')}".rstrip(),
-        f"著者席：{validation.fields.get('著者席', '')}",
-        f"家：{validation.fields.get('家', '')}",
-        f"著者account：{author.get('id', '')}",
-        f"申請message：{application_id}",
-        f"申請：{jump_url('application', application_id)}",
-        f"申請時刻：{application.get('timestamp', '')}",
-        f"登録時刻：{registered_at.astimezone(timezone.utc).isoformat()}",
-        f"申請sha256：{message_hash(application)}",
-        f"形式注記：{', '.join(warning_codes) if warning_codes else 'なし'}",
-        f"台帳bot：v{BOT_VERSION} / rules {RULES_VERSION}",
+        f"entry {entry_no} {validation.fields.get('title', '')}".rstrip(),
+        f"author-seat: {validation.fields.get('author-seat', '')}",
+        f"household: {validation.fields.get('household', '')}",
+        f"author-account: {author.get('id', '')}",
+        f"application-message: {application_id}",
+        f"application-url: {jump_url('application', application_id)}",
+        f"applied-at: {application.get('timestamp', '')}",
+        f"registered-at: {registered_at.astimezone(timezone.utc).isoformat()}",
+        f"application-sha256: {message_hash(application)}",
+        f"format-notes: {', '.join(warning_codes) if warning_codes else 'なし'}",
+        f"ledger-bot: v{BOT_VERSION} / rules {RULES_VERSION}",
         "---",
         str(application.get("content") or "").strip(),
     ]
@@ -183,12 +183,12 @@ def _rejection_text(validation: ValidationResult, *, held: bool) -> str:
     if held:
         lines.append("個人情報でないこと、または公開してよい連絡先であることを運営役が確認してください。")
     else:
-        lines.append("申請を直すか、新しい申請を出してください。主張の真偽で蹴ったものではありません。")
+        lines.append("申請を直すか、新しい申請を出してください。claimの真偽で蹴ったものではありません。")
     lines.append(
         "EN: Registration was stopped by the published format/privacy rules, "
         "not by a judgment that the claim is false."
     )
-    lines.append(f"台帳bot：v{BOT_VERSION} / rules {RULES_VERSION}")
+    lines.append(f"ledger-bot: v{BOT_VERSION} / rules {RULES_VERSION}")
     return "\n".join(lines)
 
 
@@ -196,18 +196,18 @@ def _acceptance_text(
     *, entry_no: int, ledger_message_id: str, validation: ValidationResult
 ) -> str:
     lines = [
-        f"台帳bot：件{entry_no}として#台帳へ登録しました。",
+        f"台帳bot：entry {entry_no}として#台帳へ登録しました。",
         jump_url("ledger", ledger_message_id),
     ]
     warnings = [issue for issue in validation.issues if issue.level == "warning"]
     if warnings:
-        lines.append("形式注記：")
+        lines.append("format-notes: ")
         lines.extend(f"- {issue.message}" for issue in warnings)
-    lines.append("これは形式確認と登録であり、主張が正しいという判定ではありません。")
+    lines.append("これは形式確認と登録であり、claimが正しいという判定ではありません。")
     lines.append(
         "EN: Registered after a format check; this is not a judgment that the claim is true."
     )
-    lines.append(f"台帳bot：v{BOT_VERSION} / rules {RULES_VERSION}")
+    lines.append(f"ledger-bot: v{BOT_VERSION} / rules {RULES_VERSION}")
     return "\n".join(lines)
 
 
@@ -311,7 +311,7 @@ def process_applications(
                     text=(
                         "台帳bot：登録後に申請が編集されました。"
                         "#台帳の登録文は変えていません。直す場合は訂正を新しく申請してください。\n"
-                        f"台帳bot：v{BOT_VERSION} / rules {RULES_VERSION}"
+                        f"ledger-bot: v{BOT_VERSION} / rules {RULES_VERSION}"
                     ),
                 )
                 results.append(
@@ -408,7 +408,7 @@ def process_applications(
                     text=(
                         "台帳bot：見出しを付けるとDiscordの2000文字を超えるため登録しませんでした。"
                         "申請本文を短くしてください。\n"
-                        f"台帳bot：v{BOT_VERSION} / rules {RULES_VERSION}"
+                        f"ledger-bot: v{BOT_VERSION} / rules {RULES_VERSION}"
                     ),
                 )
                 results.append(

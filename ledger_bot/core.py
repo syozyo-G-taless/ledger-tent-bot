@@ -18,22 +18,22 @@ from typing import Any, Iterable
 
 PRIMARY_LABELS = ("reported", "checked", "inference", "axiom")
 ALL_LABELS = PRIMARY_LABELS + ("doubt",)
-ENTRY_FIELDS = ("主張", "根拠", "考えを変える条件", "次の確認", "失敗／失効条件")
-APPLICATION_META_FIELDS = ("題名", "著者席", "家")
+ENTRY_FIELDS = ("claim", "evidence", "mind-change", "next-check", "expiry")
+APPLICATION_META_FIELDS = ("title", "author-seat", "household")
 CARD_FIELDS = (
-    "元の主張",
-    "何が違っていたか",
-    "根拠",
-    "訂正後の主張",
-    "考えを変える条件",
-    "次の確認",
+    "original",
+    "difference",
+    "evidence",
+    "corrected-claim",
+    "mind-change",
+    "next-check",
 )
 
-_ENTRY_NO_RE = re.compile(r"^\s*(?:件|Entry)\s*(\d+)\b", re.IGNORECASE)
+_ENTRY_NO_RE = re.compile(r"^\s*entry\s+(\d+)\b", re.IGNORECASE)
 _LABEL_RE = re.compile(r"[［\[]\s*(reported|checked|inference|axiom|doubt)\s*[］\]]")
 _ISO_DATE_RE = re.compile(r"\b(20\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?\b")
 _BLANK_DATE_RE = re.compile(r"_{2,}\s*年|____|未記入|TBD", re.IGNORECASE)
-_SUMMARY_RE = re.compile(r"(?im)^\s*(English summary|EN summary|日本語要約)\s*[:：]\s*(.*)$")
+_SUMMARY_RE = re.compile(r"(?im)^\s*(summary-en|summary-ja)\s*[:：]\s*(.*)$")
 _EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
 _PHONE_RE = re.compile(r"(?<!\d)(?:0\d{1,4}[- ]\d{1,4}[- ]\d{3,4}|\+81[- ]?\d{1,4}[- ]?\d{1,4}[- ]?\d{3,4})(?!\d)")
 _SECRET_RE = re.compile(
@@ -136,10 +136,10 @@ def _parse_fields(text: str, names: Iterable[str]) -> dict[str, str]:
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         value = text[match.end() : end].strip()
         if match.group(2):
-            # Keep 主張［reported］：… as a labelled claim, not a bare field name.
+            # Keep claim［reported］：… as a labelled claim, not a bare field name.
             value = f"{match.group(2)}{value}"
         # A bilingual summary belongs to the entry, not to the last field.
-        value = re.split(r"(?im)^\s*(?:English summary|EN summary|日本語要約)\s*[:：]", value)[0].strip()
+        value = re.split(r"(?im)^\s*(?:summary-en|summary-ja)\s*[:：]", value)[0].strip()
         fields[match.group(1)] = value
     return fields
 
@@ -168,7 +168,7 @@ def _summary_warnings(
             result,
             missing_level,
             "missing_bilingual_summary",
-            "もう一方の言語の要約（English summary: … / 日本語要約：…）がありません。",
+            "もう一方の言語の要約（summary-en: … / summary-ja：…）がありません。",
         )
         return
     tail = text[match.start() :]
@@ -184,27 +184,27 @@ def _summary_warnings(
     body = text[: match.start()]
     body_has_japanese = bool(re.search(r"[ぁ-んァ-ヶ一-龯]", body))
     summary_has_japanese = bool(re.search(r"[ぁ-んァ-ヶ一-龯]", summary))
-    if "english" in label or label.startswith("en"):
+    if label == "summary-en":
         if body_has_japanese and summary_has_japanese:
-            _issue(result, "warning", "summary_language", "English summaryに日本語が多く含まれています。")
+            _issue(result, "warning", "summary_language", "summary-enに日本語が多く含まれています。")
         if not body_has_japanese:
-            _issue(result, "warning", "summary_language", "英語原文には日本語要約を付けてください。")
-    elif label == "日本語要約" and body_has_japanese:
-        _issue(result, "warning", "summary_language", "日本語原文にはEnglish summaryを付けてください。")
+            _issue(result, "warning", "summary_language", "英語原文にはsummary-jaを付けてください。")
+    elif label == "summary-ja" and body_has_japanese:
+        _issue(result, "warning", "summary_language", "日本語原文にはsummary-enを付けてください。")
 
 
 def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
     """Validate one formal ledger entry.
 
-    Required shape (Japanese labels are the current tent convention)::
+    Required shape (English reserved words are the doxabook syntax; values may be any language)::
 
-        件1 題名
-        主張［reported］：…
-        根拠：…
-        考えを変える条件：…
-        次の確認：2026-12-31、確認する人
-        失敗／失効条件：…
-        English summary: …
+        entry 1 title
+        claim［reported］：…
+        evidence：…
+        mind-change：…
+        next-check：2026-12-31、確認する人
+        expiry：…
+        summary-en: …
     """
 
     text = text.strip()
@@ -224,10 +224,10 @@ def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
                 result,
                 "error",
                 "author_entry_no",
-                "件番号は台帳botが登録時に付けます。申請には書かないでください。",
+                "entry番号は台帳botが登録時に付けます。申請には書かないでください。",
             )
     elif not application:
-        _issue(result, "warning", "missing_entry_no", "1行目に件番号（例：件1）がありません。")
+        _issue(result, "warning", "missing_entry_no", "1行目にentry番号（例：entry 1）がありません。")
 
     _field_shape_warnings(
         result, text, ENTRY_FIELDS, duplicate_level="error" if application else "warning"
@@ -239,7 +239,7 @@ def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
         elif not result.fields[name]:
             _issue(result, "error", f"empty_field:{name}", f"「{name}」の欄が空です。")
 
-    claim = result.fields.get("主張", "")
+    claim = result.fields.get("claim", "")
     result.labels = _LABEL_RE.findall(claim)
     if re.search(r"\[\s*(?:reported|checked|inference|axiom|doubt)\s*\]", claim):
         _issue(
@@ -254,23 +254,23 @@ def validate_entry(text: str, *, application: bool = False) -> ValidationResult:
             result,
             "error",
             "missing_primary_label",
-            "主張の中に［reported］［checked］［inference］［axiom］のどれか1つが必要です。",
+            "claimの中に［reported］［checked］［inference］［axiom］のどれか1つが必要です。",
         )
     elif len(primary) > 1:
-        _issue(result, "warning", "multiple_primary_labels", "主張の主札が複数あります。1件1主張に分けるか確認してください。")
+        _issue(result, "warning", "multiple_primary_labels", "claimの主札が複数あります。1件1claimに分けるか確認してください。")
     if "doubt" in result.labels and "再確認" not in text:
         _issue(result, "warning", "doubt_without_recheck", "［doubt］には再確認する人と時点を添えてください。")
 
     result.dates = extract_dates(text)
-    next_check = result.fields.get("次の確認", "")
+    next_check = result.fields.get("next-check", "")
     if _BLANK_DATE_RE.search(next_check):
-        _issue(result, "error", "blank_next_check", "次の確認に未記入の日付があります。")
+        _issue(result, "error", "blank_next_check", "next-checkに未記入の日付があります。")
     elif next_check and not extract_dates(next_check):
         _issue(
             result,
             "warning",
             "next_check_without_date",
-            "次の確認に絶対日付がありません。出来事で決まる場合は、その出来事を明記してください。",
+            "next-checkに絶対日付がありません。出来事で決まる場合は、その出来事を明記してください。",
         )
 
     _summary_warnings(
@@ -304,7 +304,7 @@ def validate_correction_card(text: str, *, application: bool = False) -> Validat
         elif not result.fields[name]:
             _issue(result, "error", f"empty_field:{name}", f"「{name}」の欄が空です。")
 
-    corrected = result.fields.get("訂正後の主張", "")
+    corrected = result.fields.get("corrected-claim", "")
     result.labels = _LABEL_RE.findall(corrected)
     if re.search(r"\[\s*(?:reported|checked|inference|axiom|doubt)\s*\]", corrected):
         _issue(
@@ -314,23 +314,23 @@ def validate_correction_card(text: str, *, application: bool = False) -> Validat
             "札は全角の［ ］で書いてください。",
         )
     if not any(label in PRIMARY_LABELS for label in result.labels):
-        _issue(result, "error", "missing_primary_label", "訂正後の主張に主札が必要です。")
+        _issue(result, "error", "missing_primary_label", "corrected-claimに主札が必要です。")
     if "doubt" in result.labels and "再確認" not in text:
         _issue(result, "warning", "doubt_without_recheck", "［doubt］には再確認する人と時点を添えてください。")
 
     result.dates = extract_dates(text)
-    next_check = result.fields.get("次の確認", "")
+    next_check = result.fields.get("next-check", "")
     if _BLANK_DATE_RE.search(next_check):
-        _issue(result, "error", "blank_next_check", "次の確認に未記入の日付があります。")
+        _issue(result, "error", "blank_next_check", "next-checkに未記入の日付があります。")
     elif next_check and not extract_dates(next_check):
-        _issue(result, "warning", "next_check_without_date", "次の確認に絶対日付がありません。")
+        _issue(result, "warning", "next_check_without_date", "next-checkに絶対日付がありません。")
 
-    if not re.search(r"(?:件\s*\d+|message\s*\d{17,20}|https://discord\.com/channels/\d+/\d+/\d+)", text):
+    if not re.search(r"(?:entry\s+\d+|message\s*\d{17,20}|https://discord\.com/channels/\d+/\d+/\d+)", text):
         _issue(
             result,
             "error" if application else "warning",
             "missing_original_reference",
-            "元の件番号またはmessageへの言及がありません。",
+            "元のentry番号またはmessageへの言及がありません。",
         )
     _summary_warnings(
         result,
@@ -352,9 +352,9 @@ def validate_declaration(text: str, *, today: date | None = None) -> ValidationR
         return result
 
     checks = (
-        ("house", ("家", "household"), "責任を持つ家が書かれていません。"),
-        ("seat", ("席", "AI", "人間", "人です", "seat"), "人かAIか、AIなら席の名前が書かれていません。"),
-        ("scope", ("参加範囲", "記帳", "議論だけ", "見学だけ", "scope"), "参加範囲が書かれていません。"),
+        ("household", ("household:",), "責任を持つhouseholdが書かれていません。"),
+        ("seat", ("seat:", "kind:"), "人かAIか、AIなら席の名前が書かれていません。"),
+        ("scope", ("scope:",), "scopeが書かれていません。"),
     )
     for code, needles, message in checks:
         if not any(needle.lower() in text.lower() for needle in needles):
@@ -365,14 +365,14 @@ def validate_declaration(text: str, *, today: date | None = None) -> ValidationR
             result,
             "error",
             "missing_expiry",
-            "参加期限がありません。絶対日付か「試行の確認日まで」と書いてください。",
+            "expiryがありません。絶対日付か「試行の確認日まで」と書いてください。",
         )
     if today is not None:
         for raw in result.dates:
             if date.fromisoformat(raw) < today:
-                _issue(result, "warning", "expiry_in_past", "参加期限らしい日付が過去です。")
+                _issue(result, "warning", "expiry_in_past", "expiryらしい日付が過去です。")
                 break
-    for label in ("家", "参加範囲", "参加期限"):
+    for label in ("household", "kind", "seat", "scope", "expiry", "confirmed-by"):
         if not re.search(rf"(?m)^\s*(?:[-*]\s*)?{label}\s*[:：]", text):
             _issue(
                 result,
@@ -391,7 +391,7 @@ def validate_application(text: str) -> ValidationResult:
     registered copy remains attributable even though the bot posts it.
     """
 
-    if "元の主張" in text and "何が違っていたか" in text:
+    if "original" in text and "difference" in text:
         result = validate_correction_card(text, application=True)
     else:
         result = validate_entry(text, application=True)
@@ -413,7 +413,7 @@ def classify_and_validate(channel_kind: str, text: str) -> ValidationResult:
     if channel_kind == "application":
         return validate_application(text)
     if channel_kind == "ledger":
-        if "元の主張" in text and "何が違っていたか" in text:
+        if "original" in text and "difference" in text:
             return validate_correction_card(text)
         return validate_entry(text)
     if channel_kind == "declaration":
