@@ -1,0 +1,28 @@
+{
+  "files": {
+    ".gitignore": "c90f2f4a541b8e7ab174cfe97ac9303f0dae0eea7cbae29a737320e3a7a54cec",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "4611c1ffba5b0b0cceb1d94ff329476c2c6d0b3242ada82fb4519c111249bad3",
+    "PUBLICATION.md": "467b0aab574672abf3e54c3a68100ca7d96f83f01f94a4baa3e5f5a41ddb1831",
+    "README.md": "9adb736cab24310b8a1dc822129b4984a20b6194abc2a7bb2c28452973ae439f",
+    "SECURITY.md": "0f2ffb57c055b6c3e096999de457c14650f748b2d8fd6864005a08054c3db7b8",
+    "SPEC_REVIEW.md": "72751122d6e1b9e08a3faf67d9a0ae53de16094219246d17886d9e5b7bdc0831",
+    "examples/application-card.txt": "228d6039f2253219761ad48fe6db5c7843788e4f2b89f0e62647d6935da9e960",
+    "examples/application-entry.txt": "63bc6a10b40d0e2810d336c5a62c570709e3320ed936767f48372ecfa0e530a8",
+    "examples/correction-card.txt": "2eeb44541f5875c52ec9bfe76dac8a748185dc4075a63204dfaa0dfce7845c70",
+    "examples/declaration.txt": "a77781a6ac11d9b233a94df9e0043ff2f4aff92b7f89871b45b9f69f8a280695",
+    "examples/entry.txt": "2902d13174bba6822d9eaa5d189818c4da28d45ff2d798263608969ddfebe30f",
+    "examples/messages.json": "0ed2b841000b0ec869ee6af8dd3719926d280ad366d00dc3b80553ae0c5c0a05",
+    "ledger_bot/__init__.py": "a6a2aad1e676679cc069ed46cbadbe48d7305f218824c4aa7a6460c6f5596b94",
+    "ledger_bot/cli.py": "b7408674c39b8740f83a6f5e27e94465a69249b50398ce517c9034544afc9919",
+    "ledger_bot/core.py": "254a924a16340be20126da8b611287b553472ac81fabd3305daa281656c555c2",
+    "ledger_bot/discord_client.py": "a04ae79afcec318df9200806cab718a661ee4908a9e5c50a1a8f86e7244b5160",
+    "ledger_bot/registration.py": "7d008934241b5849d3456333e90fb82c9e794fc5d26ae73cf573243f2cf2b75a",
+    "ledger_bot/version.py": "ccca1937d2d907e8b8b7186b47fcae9898815f7e8a41da4b86f8f4bf8f21f6a7",
+    "run.py": "60866037cb588c823c67dde8f8eab5bb1b88e6432f5a4af10c92ead7abca4111",
+    "tests/test_ledger_bot.py": "ad4635e8876126b5c30342b8aaa15523a4d11c441eb352f0827b2d26bb2e8b06",
+    "tools/make_source_manifest.py": "3946c7afd7f8bc1c49381e1ef8cd8bd4b0747fa4f7038b58083d698c61245c9b"
+  },
+  "format": "ledger-tent-source-manifest-v1",
+  "source_sha256": "e06d9f408dd7c4063f538421f26b0968fcb6ab6ccb4689331c2405dd3e8b2a92"
+}
